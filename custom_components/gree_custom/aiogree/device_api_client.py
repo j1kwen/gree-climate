@@ -17,6 +17,7 @@ from .api import (
 )
 from .cipher import CipherBase, EncryptionVersion, get_cipher
 from .const import (
+    CLOUD_BIND_REPLY_TIMEOUT,
     MIN_PACK_PROPS,
     PROBE_TIMEOUT,
     STATUS_CANARY_PROP,
@@ -94,10 +95,15 @@ class DeviceApiClient:
         ):
             # A cloud MQTT transport cannot fall back to another encryption
             # version, and some devices (notably on the China Mainland broker)
-            # never answer the bind request at all. When a handshake fails and
-            # the Gree account already holds the real encryption key, use that
-            # key directly instead of failing the whole setup. Local UDP always
-            # performs the normal handshake to discover the key.
+            # never answer the bind request at all. The Gree account already
+            # holds the real key, so send the bind packet but wait only briefly
+            # for the reply, then use the account key. Local UDP still performs
+            # the normal handshake with the full timeout to discover the key.
+            use_account_key = (
+                not force_bind
+                and bool(preferred_key)
+                and not self._transport.bind_fallback
+            )
             try:
                 result = await gree_try_bind(
                     self.controller_mac,
@@ -106,10 +112,13 @@ class DeviceApiClient:
                     preferred_key,
                     self._transport,
                     mac_device=self._mac,
+                    reply_timeout=(
+                        CLOUD_BIND_REPLY_TIMEOUT if use_account_key else None
+                    ),
                 )
 
             except GreeError as bind_error:
-                if force_bind or not preferred_key or self._transport.bind_fallback:
+                if not use_account_key:
                     _LOGGER.exception("Error while binding")
                     await self._transport.remove_device(
                         mac_addr=self._mac,

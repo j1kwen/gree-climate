@@ -357,6 +357,8 @@ async def test_setup_binds_a_cloud_device_that_ignores_the_handshake(
         "cloud account instead" in line
         for line in component_logs.messages(logging.INFO)
     )
+    # Falling back to the account key is expected here, not a failure.
+    assert not [r for r in component_logs.records if r.levelno >= logging.ERROR]
     gree.assert_only_entry_connections()
 
 

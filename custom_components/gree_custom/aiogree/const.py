@@ -23,6 +23,13 @@ STATUS_CANARY_PROP_MAX_REQUESTS = 2
 # large request does not stall the bind.
 PROBE_TIMEOUT = 5.0
 
+# A cloud account already holds the real encryption key of every device bound
+# to it. A bind over MQTT still confirms that key, but some devices on the
+# China Mainland broker never answer bind at all. When a key is already known,
+# wait only this long for the reply, so adding a device does not stall for the
+# transport reply timeout. The bind packet is still sent.
+CLOUD_BIND_REPLY_TIMEOUT = 0.2
+
 # After a command, the sent values are shown for at most this many seconds
 # while the device still reports the old ones. A VRF gateway caches the state of
 # its indoor units and can answer with the old state for a few seconds after a
