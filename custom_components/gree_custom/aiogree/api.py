@@ -1694,6 +1694,16 @@ async def gree_discover_device_local(
             # A local scan has no MAC yet; UDP ignores it anyway.
             mac_device=None,
         )
+    except GreeConnectionError:
+        # A device that does not answer a local scan is not reachable over the
+        # local network, which is normal for one that only works over the
+        # cloud. Nothing was found, so the caller sees an empty scan.
+        _LOGGER.info(
+            "No device answered the local scan of %s, so it is probably not "
+            "reachable over the local network",
+            ip_address,
+        )
+        return discovered_devices
     except Exception:
         _LOGGER.exception("Fail in targeted scan")
         return discovered_devices
