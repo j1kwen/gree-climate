@@ -3,6 +3,7 @@
 # Standard library imports
 from collections.abc import Mapping
 import copy
+from datetime import datetime
 import json
 import logging
 from typing import Any
@@ -18,13 +19,14 @@ from homeassistant.const import (
     CONF_TIMEOUT,
     Platform,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import (
     ConfigEntryAuthFailed,
     ConfigEntryNotReady,
     HomeAssistantError,
 )
 from homeassistant.helpers import device_registry as dr, issue_registry as ir
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.typing import ConfigType
 
 from .aiogree.api import DeviceType
@@ -72,6 +74,7 @@ from .const import (
     DEFAULT_SETPOINT_MEMORY,
     DOMAIN,
     ENCRYPTION_VERSION_AUTO,
+    SETUP_RETRY_DELAY,
     TO_REDACT,
 )
 from .coordinator import GreeConfigEntry, GreeCoordinator
@@ -153,6 +156,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: GreeConfigEntry) -> bool
     coordinators: dict[str, GreeCoordinator] = {}
     mqtt_transport: GreeMqttTransport | None = None
     local_transports: dict[str, GreeUdpTransport] = {}
+    # Devices that did not come up, so the entry can load for the rest
+    unbound: list[str] = []
 
     cleanup_device_connection_issues(hass, entry.entry_id, set(device_configs.keys()))
 
@@ -275,13 +280,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: GreeConfigEntry) -> bool
                 translation_domain=DOMAIN, translation_key="bad_credentials"
             ) from err
         except GreeConnectionError:
+            unbound.append(mac)
             if not await try_find_new_ip(hass, device, entry):
                 _LOGGER.exception("Error setting up device %s", mac)
                 create_device_connection_issue(hass, entry.entry_id, mac, name)
-        except Exception as err:
+        except Exception:
+            # One device that cannot connect, such as a cloud device while the
+            # broker is unreachable, must not take the other devices of the
+            # entry down with it. It is retried after a reload instead.
             _LOGGER.exception("Error setting up device %s", mac)
             create_device_connection_issue(hass, entry.entry_id, mac, name)
-            raise ConfigEntryNotReady from err
+            unbound.append(mac)
         else:
             delete_device_connection_issue(hass, entry.entry_id, mac)
 
@@ -297,6 +306,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: GreeConfigEntry) -> bool
             await coordinators[device.mac_address].async_config_entry_first_refresh()
 
             _LOGGER.debug("Setup entry '%s': Bound to device %s", entry.entry_id, mac)
+
+    if unbound and not coordinators:
+        # Not one device came up, so the entry is not ready at all. Home
+        # Assistant retries it with its own backoff.
+        await async_disconnect_transports([mqtt_transport])
+        raise ConfigEntryNotReady
+
+    if unbound:
+        # The entry loads for the devices that work, and the others get another
+        # try on a reload. A reload rebinds every device, so it is delayed.
+        @callback
+        def _reload_later(_now: datetime) -> None:
+            hass.config_entries.async_schedule_reload(entry.entry_id)
+
+        entry.async_on_unload(async_call_later(hass, SETUP_RETRY_DELAY, _reload_later))
 
     # Clear MQTT Transport if not used
     if mqtt_transport and not any(

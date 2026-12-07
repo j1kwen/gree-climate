@@ -8,11 +8,15 @@ See `conftest.py` for what is real and what is faked.
 # pytest pattern, not shadowing.
 
 import copy
+from datetime import timedelta
 import logging
+from typing import Any, Self
 
 from aiomqtt.exceptions import MqttConnectError, MqttError
 import pytest
+from pytest_homeassistant.common import async_fire_time_changed
 
+from custom_components.gree_custom.aiogree import transport_mqtt
 from custom_components.gree_custom.config_schema import CONFIG_SCHEMA
 from custom_components.gree_custom.const import (
     CONF_CLOUD,
@@ -25,6 +29,7 @@ from custom_components.gree_custom.const import (
     CONF_MAC_CONTROLLER_CLOUD,
     CONFENTRY_ID_LOCAL_ONLY,
     DOMAIN,
+    SETUP_RETRY_DELAY,
 )
 from custom_components.gree_custom.helpers import is_mqtt_auth_refusal
 from homeassistant.config_entries import (
@@ -37,7 +42,9 @@ from homeassistant.config_entries import (
 from homeassistant.const import CONF_DISCOVERY, CONF_HOST, CONF_NAME, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 from tests.config_flow.conftest import (
     CLOUD_LOGIN,
     DEPRECATED_LOOKUP,
@@ -360,6 +367,68 @@ async def test_setup_binds_a_cloud_device_that_ignores_the_handshake(
     # Falling back to the account key is expected here, not a failure.
     assert not [r for r in component_logs.records if r.levelno >= logging.ERROR]
     gree.assert_only_entry_connections()
+
+
+class UnreachableClient:
+    """An MQTT client whose connection fails, as when the network is down.
+
+    A broker that cannot be reached raises `MqttError`, not the
+    `MqttConnectError` that a refused login raises, so the component has to
+    treat it as a device that did not come up rather than as bad credentials.
+    """
+
+    def __init__(self, **_kwargs: Any) -> None:
+        """Take the arguments the transport passes."""
+
+    async def __aenter__(self) -> Self:
+        """Fail to connect."""
+        raise MqttError("Connection refused")
+
+    async def __aexit__(self, *_args: object) -> None:
+        """Nothing was opened, so there is nothing to close."""
+
+
+async def test_a_device_that_cannot_connect_leaves_the_others_working(
+    hass: HomeAssistant,
+    gree: GreeEnv,
+    cloud_entry: ConfigEntry,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A cloud device that cannot reach the broker must not stop the entry.
+
+    B is cloud only, A is on the LAN. With the broker unreachable B cannot
+    bind, so the entry loads with A alone, B is reported as an issue, and the
+    delayed reload binds B once the broker answers again.
+    """
+    monkeypatch.setattr(transport_mqtt.aiomqtt, "Client", UnreachableClient)
+
+    await hass.config_entries.async_reload(cloud_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert cloud_entry.state is ConfigEntryState.LOADED
+    assert set(cloud_entry.runtime_data) == {MAC_A}
+    assert not reauth_flows(hass)
+    assert device_issue(hass, cloud_entry, MAC_B) is not None
+
+    # The broker answers again, and the delayed reload binds B as well.
+    monkeypatch.setattr(transport_mqtt.aiomqtt, "Client", gree.broker.client)
+    async_fire_time_changed(
+        hass, dt_util.utcnow() + timedelta(seconds=SETUP_RETRY_DELAY + 1)
+    )
+    await hass.async_block_till_done()
+
+    assert set(cloud_entry.runtime_data) == {MAC_A, MAC_B}
+    assert device_issue(hass, cloud_entry, MAC_B) is None
+    gree.assert_only_entry_connections()
+
+
+def device_issue(
+    hass: HomeAssistant, entry: ConfigEntry, mac: str
+) -> ir.IssueEntry | None:
+    """Return the connection issue that a device of this entry raises."""
+    return ir.async_get(hass).async_get_issue(
+        DOMAIN, f"device_connection_failed_{entry.entry_id}_{mac}"
+    )
 
 
 async def test_setup_starts_reauth_when_the_new_login_fails(
