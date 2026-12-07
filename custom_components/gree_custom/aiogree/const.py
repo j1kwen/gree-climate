@@ -24,10 +24,11 @@ STATUS_CANARY_PROP_MAX_REQUESTS = 2
 PROBE_TIMEOUT = 5.0
 
 # A cloud account already holds the real encryption key of every device bound
-# to it. A bind over MQTT still confirms that key, but some devices on the
-# China Mainland broker never answer bind at all. When a key is already known,
-# wait only this long for the reply, so adding a device does not stall for the
-# transport reply timeout. The bind packet is still sent.
+# to it, and the bind reply only returns that same key. On the China Mainland
+# service a device that is already in the account never answers a bind at all,
+# so the reply is optional there. When a key is already known, wait only this
+# long for it, so adding a device does not stall for the transport reply
+# timeout. The bind packet is still sent.
 CLOUD_BIND_REPLY_TIMEOUT = 0.2
 
 # After a command, the sent values are shown for at most this many seconds

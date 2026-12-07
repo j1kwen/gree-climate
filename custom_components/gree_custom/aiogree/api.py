@@ -964,36 +964,6 @@ def _bind_ciphers(
     return [get_cipher(v) for v in versions]
 
 
-def _log_bind_failure(
-    transport: GreeBaseTransport,
-    mac_addr_controller: str,
-    reply_timeout: float | None,
-    error: GreeError | None,
-) -> None:
-    """Report a bind with no usable reply at the level the caller expects.
-
-    A caller with a known key uses a short reply timeout and falls back to
-    that key, so a device that stays silent in that window is expected. Other
-    callers depend on the bind reply to discover the key, so a failure there
-    is a real error.
-    """
-    if reply_timeout is not None:
-        _LOGGER.debug(
-            "[%s] No bind reply from %s within %ss",
-            transport,
-            mac_addr_controller,
-            reply_timeout,
-            exc_info=error,
-        )
-    else:
-        _LOGGER.error(
-            "[%s] Binding failed with every encryption version for %s",
-            transport,
-            mac_addr_controller,
-            exc_info=error,
-        )
-
-
 async def gree_try_bind(
     mac_addr_controller: str,
     uid: int,
@@ -1138,7 +1108,15 @@ async def gree_try_bind(
                 cipher=get_cipher(cipher.version, ret_key),
             )
 
-    _log_bind_failure(transport, mac_addr_controller, reply_timeout, error)
+    # A caller that already holds the key only waits briefly for the reply, so
+    # a silent device there is expected; every other caller depends on it.
+    _LOGGER.log(
+        logging.DEBUG if reply_timeout is not None else logging.ERROR,
+        "[%s] Binding failed with every encryption version for %s",
+        transport,
+        mac_addr_controller,
+        exc_info=error,
+    )
     raise GreeBindingError(
         f"Binding failed: Unable to obtain valid encryption version and key pair for {mac_addr_controller} at {transport}"
     ) from error
