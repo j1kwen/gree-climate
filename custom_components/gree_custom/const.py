@@ -84,6 +84,12 @@ DEFAULT_CONNECTION_TIMEOUT = 10
 DEFAULT_DISCOVERY_TIMEOUT = 2
 DEFAULT_DISCOVERY_RETRIES = 2
 
+# A device that fails to connect does not hold back the other devices of the
+# same entry: the entry loads without it. The entry is reloaded once after this
+# many seconds, to give that device another try. A reload rebinds every device,
+# so the wait keeps a broken connection from reloading in a tight loop.
+SETUP_RETRY_DELAY = 300
+
 MAX_UNICAST_SCAN_HOSTS = 65536
 
 # OPTIONAL FEATURES/MODES
