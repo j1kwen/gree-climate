@@ -47,6 +47,7 @@ For a cloud entry, `cloud` holds the account email, region, user id and token. T
 | `connection.local.max_online_attempts` | How many times one UDP request is retried. Not how many polls may fail in a row. |
 | `connection.cloud.prefer_cloud` | Use MQTT even when a local transport is available. |
 | `connection.scan_interval` | Poll interval in seconds. Minimum is `MIN_SCAN_INTERVAL`. |
+| `connection.max_props` | How many columns one status request may carry. Empty means "measure it on this setup", 0 means "no limit". The measured value is written back after binding, so the probe runs once per entry. It replaced `options.skip_column_probe` in minor version 3, which was never released. |
 | `connection.disable_available_check` | When true, entities never go unavailable. |
 | `connection.encryption_key` | The device key from the last bind. Empty means "fetch it". Redacted in logs and diagnostics. |
 | `connection.uid` | User id sent in every pack. 0 for local. |

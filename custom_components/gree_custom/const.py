@@ -24,7 +24,7 @@ ZONE_CONTROLLER_MODEL = "Zone controller"
 
 CURRENT_CONF_VERSION = 3
 # 2: the device option target_temp_step became half_degrees
-CURRENT_CONF_MINOR_VERSION = 2
+CURRENT_CONF_MINOR_VERSION = 3
 
 CONFENTRY_ID_LOCAL_ONLY = "local_only"
 
@@ -53,6 +53,13 @@ TO_REDACT = [CONF_ENCRYPTION_KEY, CONF_PASSWORD, CONF_TOKEN, CONF_EMAIL]
 CONF_ENCRYPTION_VERSION = "encryption_version"
 CONF_DISABLE_AVAILABLE_CHECK = "disable_available_check"
 CONF_MAX_ONLINE_ATTEMPTS = "max_online_attempts"
+# How many columns one status request may carry on this device. Measured on the
+# first setup and written back here, so later setups skip the probe. An empty
+# value means "not measured yet", 0 means "the device takes every column".
+CONF_MAX_PROPS = "max_props"
+# Old device option of the probe-skip switch that this option replaces. Only
+# the migration that moves a stored value reads it.
+CONF_SKIP_COLUMN_PROBE = "skip_column_probe"
 CONF_RESTORE_STATES = "restore_states"
 # Remember the target temperature per mode, for a device that has one
 CONF_SETPOINT_MEMORY = "setpoint_memory"
@@ -74,6 +81,9 @@ DEFAULT_DISABLE_AVAILABLE_CHECK = False
 DEFAULT_RESTORE_STATES = True
 DEFAULT_SETPOINT_MEMORY = True
 MIN_SCAN_INTERVAL = 5
+# Upper bound of the column cap the form accepts. The default poll asks for
+# about 40 columns, so no device reaches this.
+MAX_STATUS_COLUMNS = 64
 DEFAULT_SCAN_INTERVAL = 60
 DEFAULT_PREFER_CLOUD = False
 

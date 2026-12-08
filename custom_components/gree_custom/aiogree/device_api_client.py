@@ -49,9 +49,42 @@ class DeviceApiClient:
         self._listeners: list[Callable[[dict[str, str]], None]] = []
 
         # How many columns one status request may carry on this device.
-        # Measured once by probe_device_limits() right after binding.
+        # Measured by probe_device_limits() after binding, or read from the
+        # value that an earlier setup stored in the config entry.
         # None means the device has no limit we need to care about.
         self._max_props: int | None = None
+        # True when a stored value already told us the cap, so there is
+        # nothing to measure and nothing to store back.
+        self._max_props_known = False
+        # The value read from the config entry, kept across a rebind so that
+        # reconnecting does not measure again. None means no stored value.
+        self._stored_max_props: int | None = None
+        # Called with the measured cap (None for "no limit") right after the
+        # measurement, so the caller can store it for the next setup.
+        self._max_props_recorder: Callable[[int | None], None] | None = None
+
+    def set_max_props(self, max_props: int | None) -> None:
+        """Use a stored column cap instead of measuring it.
+
+        None means the cap is still unknown and gets measured on binding.
+        A stored 0 stands for "the device takes every column".
+        """
+        if max_props is None:
+            return
+
+        cap = int(max_props)
+        self._stored_max_props = cap
+        self._max_props = None if cap <= 0 else cap
+        self._max_props_known = True
+
+    def set_max_props_recorder(self, recorder: Callable[[int | None], None]) -> None:
+        """Set the callback that stores the cap measured on binding."""
+        self._max_props_recorder = recorder
+
+    @property
+    def max_props(self) -> int | None:
+        """How many columns one status request may carry, None if no limit."""
+        return self._max_props
 
     #
     # Binding
@@ -136,20 +169,38 @@ class DeviceApiClient:
         fails, a binary search below it looks for the largest size that
         still works. The result is kept until `unbind()`.
 
+        A cap that is already stored skips the measurement, so the slow probe
+        runs once in the life of a config entry and not on every setup. The
+        measured value goes to the recorder set with set_max_props_recorder().
+
         A probe never raises. A device that answers nothing at all ends up on
         MIN_PACK_PROPS, and the empty status guard in `GreeDevice` deals with
         the rest.
         """
+        if self._max_props_known:
+            _LOGGER.debug(
+                "[%s] Stored column cap in use: %s",
+                self._mac,
+                "no limit" if self._max_props is None else self._max_props,
+            )
+            return
+
+        self._max_props = await self._measure_max_props()
+
+        if self._max_props_recorder is not None:
+            self._max_props_recorder(self._max_props)
+
+    async def _measure_max_props(self) -> int | None:
+        """Measure the column cap of this device, None when it has none."""
         first = len(POLLED_PROPS)
 
         if await self._probe_columns(first):
-            self._max_props = None
             _LOGGER.debug(
                 "[%s] Status requests are not limited, %d columns are answered",
                 self._mac,
                 first,
             )
-            return
+            return None
 
         # Largest size that still works, somewhere below the failing first probe
         low = MIN_PACK_PROPS
@@ -165,7 +216,6 @@ class DeviceApiClient:
                 high = middle - 1
 
         if best is None:
-            self._max_props = MIN_PACK_PROPS
             _LOGGER.warning(
                 "[%s] Not even %d columns were answered, the device may be "
                 "answering nothing at all. Using %d columns per request",
@@ -173,10 +223,10 @@ class DeviceApiClient:
                 MIN_PACK_PROPS,
                 MIN_PACK_PROPS,
             )
-            return
+            return MIN_PACK_PROPS
 
-        self._max_props = best
         _LOGGER.info("[%s] Status requests are limited to %d columns", self._mac, best)
+        return best
 
     async def _probe_columns(self, count: int) -> bool:
         """Ask for `count` columns once and tell if the device answered well.
@@ -241,7 +291,10 @@ class DeviceApiClient:
         self._listeners.clear()
 
         self._available = False
-        self._max_props = None
+        # A rebind may use another transport, which can have another limit.
+        # A stored cap is not measured again, a measured one is.
+        self._max_props_known = self._stored_max_props is not None
+        self._max_props = None if not self._stored_max_props else self._stored_max_props
 
     async def rebind(self, force_bind: bool = False) -> None:
         """Try binding with the current transport.

@@ -60,6 +60,7 @@ One page per device. The integration binds to the device when you click submit. 
 | Field | Default | Meaning |
 |---|---|---|
 | Scan Interval | 60 | Seconds between two polls of the device. Minimum 5. |
+| Status Column Limit | empty | How many columns one status request may carry. Leave it empty: the integration measures the limit when you submit and stores the result here, so it measures once. Fill in 0 when the device takes every column. Fill in a number only when you know it and want to skip the measurement. Same value for every device of one controller. |
 | Disable Available Check | off | When on, the entities never become unavailable. See [Availability](entities.md#availability). |
 | Encryption Key | empty | Leave empty. The integration gets the key from the device or the cloud. Fill it in only when that fails. See [encryption-key.md](encryption-key.md). |
 | User ID | 0 | The `uid` of the device owner. 0 works for most devices. |

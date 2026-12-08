@@ -67,11 +67,13 @@
                 "data": {
                     "disable_available_check": "Verfügbarkeitsprüfung deaktivieren",
                     "encryption_key": "Verschlüsselungsschlüssel",
+                    "max_props": "Spaltenlimit für Statusabfragen",
                     "scan_interval": "Abfrageintervall",
                     "uid": "Benutzer-ID"
                 },
                 "data_description": {
                     "encryption_key": "Wird automatisch ermittelt, wenn leer",
+                    "max_props": "Leer lassen, um es bei der nächsten Einrichtung zu messen und das Ergebnis hier zu speichern. Spätere Einrichtungen überspringen dann die Messung. 0 bedeutet, dass das Gerät alle Spalten annimmt.",
                     "scan_interval": "Wie oft die Gerätedaten abgefragt werden (in Sekunden)",
                     "uid": "Die Benutzer-ID, der das Gerät gehört. Kann 0 sein, wenn unbekannt"
                 },

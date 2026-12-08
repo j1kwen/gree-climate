@@ -35,6 +35,9 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.selector import (
     EntitySelector,
     EntitySelectorConfig,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -71,6 +74,7 @@ from .const import (
     CONF_MAC_CONTROLLER_CLOUD,
     CONF_MAC_CONTROLLER_LOCAL,
     CONF_MAX_ONLINE_ATTEMPTS,
+    CONF_MAX_PROPS,
     CONF_PREFER_CLOUD,
     CONF_RESTORE_STATES,
     CONF_SETPOINT_MEMORY,
@@ -97,6 +101,7 @@ from .const import (
     ENCRYPTION_VERSION_AUTO,
     GATTR_FEAT_QUIET_MODE,
     GATTR_FEAT_TURBO,
+    MAX_STATUS_COLUMNS,
     MIN_SCAN_INTERVAL,
     OPT_IN_FEATURES,
     ZONE_ONLY_FEATURES,
@@ -550,6 +555,25 @@ def setup_device_connection_options_schema(
                 default=defaults.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
             ): probatio.All(
                 probatio.Coerce(int), probatio.Range(min=MIN_SCAN_INTERVAL)
+            ),
+            # The stored cap is only suggested, not defaulted: an empty field
+            # means "measure it again", and a default would refill it.
+            probatio.Optional(
+                CONF_MAX_PROPS,
+                description=(
+                    {}
+                    if defaults.get(CONF_MAX_PROPS) is None
+                    else {"suggested_value": defaults.get(CONF_MAX_PROPS)}
+                ),
+            ): probatio.Maybe(
+                NumberSelector(
+                    NumberSelectorConfig(
+                        min=0,
+                        max=MAX_STATUS_COLUMNS,
+                        step=1,
+                        mode=NumberSelectorMode.BOX,
+                    )
+                )
             ),
             probatio.Required(
                 CONF_DISABLE_AVAILABLE_CHECK,

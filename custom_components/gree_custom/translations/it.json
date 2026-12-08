@@ -67,11 +67,13 @@
                 "data": {
                     "disable_available_check": "Disabilita controllo disponibilità",
                     "encryption_key": "Chiave di crittografia",
+                    "max_props": "Limite colonne di stato",
                     "scan_interval": "Intervallo di scansione",
                     "uid": "ID utente"
                 },
                 "data_description": {
                     "encryption_key": "Se vuota, viene rilevata automaticamente",
+                    "max_props": "Lascia vuoto per misurarlo alla prossima configurazione e salvare qui il risultato. Le configurazioni successive evitano la misurazione. 0 significa che il dispositivo accetta tutte le colonne.",
                     "scan_interval": "Frequenza di lettura dei dati del dispositivo (in secondi)",
                     "uid": "Il numero ID dell'utente proprietario del dispositivo. Può essere 0 se non noto"
                 },

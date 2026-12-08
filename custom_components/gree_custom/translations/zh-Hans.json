@@ -67,11 +67,13 @@
                 "data": {
                     "disable_available_check": "禁用可用性检查",
                     "encryption_key": "加密密钥",
+                    "max_props": "状态列数上限",
                     "scan_interval": "扫描间隔",
                     "uid": "用户 ID"
                 },
                 "data_description": {
                     "encryption_key": "留空将自动发现",
+                    "max_props": "留空表示下次配置时自动测量，并把结果存到这里，之后不再重复测量。填 0 表示设备接受所有列。",
                     "scan_interval": "轮询设备数据的频率（秒）",
                     "uid": "拥有此设备的用户 ID 编号。如果未知可填 0"
                 },

@@ -67,11 +67,13 @@
                 "data": {
                     "disable_available_check": "Elérhetőség ellenőrzésének letiltása",
                     "encryption_key": "Titkosítási kulcs",
+                    "max_props": "Állapotoszlop-korlát",
                     "scan_interval": "Lekérdezési időköz",
                     "uid": "Felhasználói azonosító"
                 },
                 "data_description": {
                     "encryption_key": "Ha üresen hagyja, automatikusan felderíti a rendszer",
+                    "max_props": "Hagyd üresen, hogy a következő beállításkor megmérje, és az eredményt ide mentse. A későbbi beállítások így kihagyják a mérést. A 0 azt jelenti, hogy az eszköz minden oszlopot elfogad.",
                     "scan_interval": "Az eszközadatok lekérdezésének gyakorisága (másodpercben)",
                     "uid": "Az eszköz tulajdonosának felhasználói azonosítója. Lehet 0, ha nem ismert"
                 },

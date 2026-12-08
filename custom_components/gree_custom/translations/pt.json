@@ -67,11 +67,13 @@
                 "data": {
                     "disable_available_check": "Desativar Verificação de Disponibilidade",
                     "encryption_key": "Chave de Encriptação",
+                    "max_props": "Limite de colunas de estado",
                     "scan_interval": "Taxa de Atualização",
                     "uid": "ID de Utilizador"
                 },
                 "data_description": {
                     "encryption_key": "Se deixado em branco será detetada automaticamente",
+                    "max_props": "Deixe vazio para medir na próxima configuração e guardar o resultado aqui. As configurações seguintes dispensam então a medição. 0 significa que o aparelho aceita todas as colunas.",
                     "scan_interval": "Frequência de atualização dos dados do dispositivo (em segundos)",
                     "uid": "O número de ID do utilizador que possui o dispositivo. Pode ser 0 se não for conhecido"
                 },

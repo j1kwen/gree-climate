@@ -91,6 +91,7 @@ from .const import (
     CONF_HVAC_MODES,
     CONF_MAC_CONTROLLER_CLOUD,
     CONF_MAC_CONTROLLER_LOCAL,
+    CONF_MAX_PROPS,
     CONF_PREFER_CLOUD,
     CONF_SWING_HORIZONTAL_MODES,
     CONF_SWING_MODES,
@@ -1070,6 +1071,11 @@ class SetupConfigFlow(ConfigFlow, domain=DOMAIN):
         if not stored or _bind_settings(stored) != _bind_settings(user_input):
             return None
 
+        # An emptied cap means "measure it again", and the running device
+        # already holds the old one, so it cannot be reused
+        if user_input.get(CONF_MAX_PROPS) != stored.get(CONF_MAX_PROPS):
+            return None
+
         if entry.state is not ConfigEntryState.LOADED:
             return None
 
@@ -1096,6 +1102,9 @@ class SetupConfigFlow(ConfigFlow, domain=DOMAIN):
             preferred_encryption_key=user_input.get(CONF_ENCRYPTION_KEY, d.key),
             user_id=user_input.get(CONF_UID, d.user_id),
         )
+        # Before bind(): the column probe runs at its end. An empty value
+        # means the probe measures the cap now.
+        device.set_max_props(user_input.get(CONF_MAX_PROPS))
 
         encryption_version_value = local.get(
             CONF_ENCRYPTION_VERSION, DEFAULT_ENCRYPTION_VERSION
@@ -1214,6 +1223,16 @@ class SetupConfigFlow(ConfigFlow, domain=DOMAIN):
                     device = await self._bind_device(
                         d, user_input, mac_local_controller, mac_mqtt_controller
                     )
+                else:
+                    # A reused device skips the bind that applies the cap
+                    device.set_max_props(user_input.get(CONF_MAX_PROPS))
+
+                # Store what the cap came to, so the entry holds it from the
+                # start and a later setup does not probe again. 0 means that
+                # the device takes every column.
+                user_input[CONF_MAX_PROPS] = (
+                    0 if device.max_props is None else device.max_props
+                )
 
                 # Save the correct version if local succeeded
                 if (

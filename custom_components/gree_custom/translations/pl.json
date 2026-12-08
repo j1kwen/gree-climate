@@ -67,11 +67,13 @@
                 "data": {
                     "disable_available_check": "Wyłącz sprawdzanie dostępności",
                     "encryption_key": "Klucz szyfrowania",
+                    "max_props": "Limit kolumn stanu",
                     "scan_interval": "Interwał odpytywania",
                     "uid": "ID użytkownika"
                 },
                 "data_description": {
                     "encryption_key": "Jeśli pozostanie puste, zostanie wykryty automatycznie",
+                    "max_props": "Pozostaw puste, aby zmierzyć go przy następnej konfiguracji i zapisać wynik tutaj. Kolejne konfiguracje pominą wtedy pomiar. 0 oznacza, że urządzenie przyjmuje wszystkie kolumny.",
                     "scan_interval": "Częstotliwość odpytywania urządzenia o dane (w sekundach)",
                     "uid": "Numer ID użytkownika, do którego należy urządzenie. Może wynosić 0, jeśli nie jest znany"
                 },

@@ -25,6 +25,7 @@ from custom_components.gree_custom.const import (
     CONF_ENCRYPTION_VERSION,
     CONF_EXTRA_SCAN_HOSTS,
     CONF_MAC_CONTROLLER_LOCAL,
+    CONF_MAX_PROPS,
     CONF_PREFER_CLOUD,
     CONFENTRY_ID_LOCAL_ONLY,
     DOMAIN,
@@ -298,6 +299,48 @@ async def test_edit_without_a_new_connection_reuses_the_running_device(
     assert gree.logins == 0
     assert gree.setup_calls == 1
     gree.assert_only_entry_connections()
+
+
+async def test_edit_measures_an_empty_column_cap_and_stores_it(
+    hass: HomeAssistant, gree: GreeEnv, cloud_entry: ConfigEntry
+) -> None:
+    """An empty column cap is measured during the flow and stored on the entry.
+
+    The fake unit answers every column, so the measured cap means "no limit"
+    and is stored as 0.
+    """
+    result = await start_reconfigure(hass, cloud_entry)
+    result = await choose(hass, result, "edit_device")
+    result = await submit(hass, result, **{CONF_DEVICES: MAC_A})
+    assert result["step_id"] == "connection_options"
+
+    result = await submit(hass, result)
+    assert result["step_id"] == "device_options"
+
+    result = await submit(hass, result)
+    result = await choose(hass, result, "finish")
+    await hass.async_block_till_done()
+
+    assert connection(cloud_entry, MAC_A)[CONF_MAX_PROPS] == 0
+    assert cloud_entry.state is ConfigEntryState.LOADED
+
+
+async def test_edit_keeps_a_typed_column_cap(
+    hass: HomeAssistant, gree: GreeEnv, cloud_entry: ConfigEntry
+) -> None:
+    """A cap the user types is stored as it is."""
+    result = await start_reconfigure(hass, cloud_entry)
+    result = await choose(hass, result, "edit_device")
+    result = await submit(hass, result, **{CONF_DEVICES: MAC_A})
+    result = await submit(hass, result, **{CONF_MAX_PROPS: 5})
+    assert result["step_id"] == "device_options"
+
+    result = await submit(hass, result)
+    result = await choose(hass, result, "finish")
+    await hass.async_block_till_done()
+
+    assert connection(cloud_entry, MAC_A)[CONF_MAX_PROPS] == 5
+    assert cloud_entry.state is ConfigEntryState.LOADED
 
 
 async def test_edit_with_a_new_bind_setting_binds_with_the_stored_token(

@@ -67,11 +67,13 @@
                 "data": {
                     "disable_available_check": "Disable Available Check",
                     "encryption_key": "Encryption Key",
+                    "max_props": "Status Column Limit",
                     "scan_interval": "Scan Interval",
                     "uid": "User ID"
                 },
                 "data_description": {
                     "encryption_key": "If left empty will be automatically discovered",
+                    "max_props": "Leave empty to measure it on the next setup and store the result here, so later setups skip the probe. Use 0 if the device takes every column.",
                     "scan_interval": "Frequency of the device data polling (in seconds)",
                     "uid": "The user ID number that owns the device. Can be 0 if not known"
                 },

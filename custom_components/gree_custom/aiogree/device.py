@@ -1,6 +1,6 @@
 """Contains the API to interface with the Gree device."""
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 import logging
 import math
 from typing import Any
@@ -1205,6 +1205,19 @@ class GreeDevice:
     def set_half_degrees(self, value: bool | None) -> None:
         """Set the user option "Use half-degrees °C". None means no choice."""
         self._half_degrees = value
+
+    def set_max_props(self, max_props: int | None) -> None:
+        """Set the stored status column cap. None means measure it on binding."""
+        self._api.set_max_props(max_props)
+
+    def set_max_props_recorder(self, recorder: Callable[[int | None], None]) -> None:
+        """Set the callback that stores the cap measured on binding."""
+        self._api.set_max_props_recorder(recorder)
+
+    @property
+    def max_props(self) -> int | None:
+        """How many columns one status request may carry, None if no limit."""
+        return self._api.max_props
 
     @property
     def target_temperature_step(self) -> float:

@@ -67,11 +67,13 @@
                 "data": {
                     "disable_available_check": "Erişilebilirlik Kontrolünü Devre Dışı Bırak",
                     "encryption_key": "Şifreleme Anahtarı (Encryption Key)",
+                    "max_props": "Durum sütunu sınırı",
                     "scan_interval": "Tarama Aralığı",
                     "uid": "Kullanıcı Kimliği"
                 },
                 "data_description": {
                     "encryption_key": "Boş bırakılırsa otomatik olarak bulunur",
+                    "max_props": "Bir sonraki kurulumda ölçmek ve sonucu buraya kaydetmek için boş bırakın. Sonraki kurulumlar ölçümü atlar. 0, cihazın tüm sütunları kabul ettiği anlamına gelir.",
                     "scan_interval": "Cihaz verilerinin sorgulanma sıklığı (saniye cinsinden)",
                     "uid": "Cihazın sahibi olan kullanıcının kimlik numarası. Bilinmiyorsa 0 olabilir"
                 },

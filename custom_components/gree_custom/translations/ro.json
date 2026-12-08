@@ -67,11 +67,13 @@
                 "data": {
                     "disable_available_check": "Dezactivează verificarea disponibilității",
                     "encryption_key": "Cheie de criptare",
+                    "max_props": "Limită de coloane de stare",
                     "scan_interval": "Interval de scanare",
                     "uid": "ID utilizator"
                 },
                 "data_description": {
                     "encryption_key": "Dacă rămâne gol, va fi descoperit automat",
+                    "max_props": "Lasă gol pentru a o măsura la următoarea configurare și a salva rezultatul aici. Configurările ulterioare sar atunci peste măsurare. 0 înseamnă că aparatul acceptă toate coloanele.",
                     "scan_interval": "Frecvența de citire a datelor dispozitivului (în secunde)",
                     "uid": "Numărul ID al utilizatorului care deține dispozitivul. Poate fi 0 dacă nu este cunoscut"
                 },

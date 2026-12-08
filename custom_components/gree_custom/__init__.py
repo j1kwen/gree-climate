@@ -3,6 +3,7 @@
 # Standard library imports
 from collections.abc import Mapping
 import copy
+from functools import partial
 import json
 import logging
 from typing import Any
@@ -29,6 +30,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .aiogree.api import DeviceType
 from .aiogree.cipher import EncryptionVersion
+from .aiogree.const import MIN_PACK_PROPS
 from .aiogree.device import GreeDevice
 from .aiogree.errors import GreeConnectionError
 from .aiogree.transport_mqtt import GreeMqttTransport
@@ -53,9 +55,11 @@ from .const import (
     CONF_MAC_CONTROLLER_CLOUD,
     CONF_MAC_CONTROLLER_LOCAL,
     CONF_MAX_ONLINE_ATTEMPTS,
+    CONF_MAX_PROPS,
     CONF_PREFER_CLOUD,
     CONF_RESTORE_STATES,
     CONF_SETPOINT_MEMORY,
+    CONF_SKIP_COLUMN_PROBE,
     CONF_UID,
     CONFENTRY_ID_LOCAL_ONLY,
     CURRENT_CONF_MINOR_VERSION,
@@ -230,6 +234,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: GreeConfigEntry) -> bool
         )
         half_degrees = options.get(CONF_HALF_DEGREES)
         device.set_half_degrees(None if half_degrees is None else bool(half_degrees))
+        # Both must be set before bind(): the column probe runs at its end. An
+        # empty stored cap means it is still unknown, so it is measured now and
+        # written back, and later setups do not measure again.
+        device.set_max_props(connection.get(CONF_MAX_PROPS))
+        device.set_max_props_recorder(partial(_store_max_props, hass, entry, mac))
 
         local_transport = (
             None if prefer_cloud else local_transports.get(mac_controller_local)
@@ -329,8 +338,9 @@ async def async_migrate_entry(hass: HomeAssistant, entry: GreeConfigEntry) -> bo
     """Bring an entry of an older minor version up to date.
 
     Minor version 2 replaced the device option target_temp_step with
-    half_degrees. An entry of another major version is refused, as Home
-    Assistant did before this function existed.
+    half_degrees. Minor version 3 replaced the device option skip_column_probe
+    with the stored connection option max_props. An entry of another major
+    version is refused, as Home Assistant did before this function existed.
     """
     if entry.version != CURRENT_CONF_VERSION:
         _LOGGER.error(
@@ -341,7 +351,10 @@ async def async_migrate_entry(hass: HomeAssistant, entry: GreeConfigEntry) -> bo
         )
         return False
 
-    if entry.minor_version < 2:
+    # Each update below sets the minor version, so read it once
+    previous_minor = entry.minor_version
+
+    if previous_minor < 2:
         data = copy.deepcopy(dict(entry.data))
         for dev_config in data.get(CONF_DEVICES, {}).values():
             options = dev_config.get(CONF_DEVICE_OPTIONS)
@@ -354,6 +367,28 @@ async def async_migrate_entry(hass: HomeAssistant, entry: GreeConfigEntry) -> bo
         )
         _LOGGER.info(
             "Entry '%s': the temperature step option is now Use half-degrees °C",
+            entry.title,
+        )
+
+    if previous_minor < 3:
+        data = copy.deepcopy(dict(entry.data))
+        for dev_config in data.get(CONF_DEVICES, {}).values():
+            options = dev_config.get(CONF_DEVICE_OPTIONS)
+            if not options or CONF_SKIP_COLUMN_PROBE not in options:
+                continue
+
+            # A device that skipped the probe was using its floor, so keep
+            # that instead of measuring it again.
+            skipped = options.pop(CONF_SKIP_COLUMN_PROBE)
+            connection = dev_config.setdefault(CONF_DEVICE_CONNECTION, {})
+            if skipped and connection.get(CONF_MAX_PROPS) is None:
+                connection[CONF_MAX_PROPS] = MIN_PACK_PROPS
+
+        hass.config_entries.async_update_entry(
+            entry, data=data, minor_version=CURRENT_CONF_MINOR_VERSION
+        )
+        _LOGGER.info(
+            "Entry '%s': the probe skip option is now a stored column cap",
             entry.title,
         )
 
@@ -385,6 +420,39 @@ async def _async_refresh_entry_token(
         entry, data={**entry.data, CONF_CLOUD: new_cloud_conf}
     )
     return new_cloud_conf
+
+
+def _store_max_props(
+    hass: HomeAssistant, entry: GreeConfigEntry, mac: str, max_props: int | None
+) -> None:
+    """Store the status column cap measured for a device in the entry.
+
+    An empty option means "measure it on the next setup", so the measured
+    value is written back and later setups reuse it. A measured "no limit" is
+    stored as 0, because an empty option already means "not measured yet".
+
+    This integration has no update listener, so this does not reload.
+    """
+    data: dict[str, Any] = copy.deepcopy(dict(entry.data))
+    device_config = data.get(CONF_DEVICES, {}).get(mac)
+    if not device_config:
+        return
+
+    connection = device_config.get(CONF_DEVICE_CONNECTION)
+    if connection is None:
+        return
+
+    measured = 0 if max_props is None else int(max_props)
+    if connection.get(CONF_MAX_PROPS) == measured:
+        return
+
+    connection[CONF_MAX_PROPS] = measured
+    hass.config_entries.async_update_entry(entry, data=data)
+    _LOGGER.debug(
+        "Device %s: stored a status column cap of %d (0 means no limit)",
+        mac,
+        measured,
+    )
 
 
 def _setup_setpoint_memory(coordinators: dict[str, GreeCoordinator]) -> None:

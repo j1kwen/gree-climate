@@ -67,11 +67,13 @@
                 "data": {
                     "disable_available_check": "Désactiver la vérification de disponibilité",
                     "encryption_key": "Clé de chiffrement",
+                    "max_props": "Limite de colonnes d'état",
                     "scan_interval": "Intervalle d'interrogation",
                     "uid": "ID utilisateur"
                 },
                 "data_description": {
                     "encryption_key": "Si vide, elle sera découverte automatiquement",
+                    "max_props": "Laisser vide pour la mesurer à la prochaine configuration et enregistrer le résultat ici. Les configurations suivantes évitent alors la mesure. 0 signifie que l'appareil accepte toutes les colonnes.",
                     "scan_interval": "Fréquence d'interrogation des données de l'appareil (en secondes)",
                     "uid": "Le numéro d'ID de l'utilisateur propriétaire de l'appareil. Peut être 0 s'il est inconnu"
                 },

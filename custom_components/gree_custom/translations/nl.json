@@ -67,11 +67,13 @@
                 "data": {
                     "disable_available_check": "Beschikbaarheidscontrole uitschakelen",
                     "encryption_key": "Encryptiesleutel",
+                    "max_props": "Limiet statuskolommen",
                     "scan_interval": "Scaninterval",
                     "uid": "Gebruikers-ID"
                 },
                 "data_description": {
                     "encryption_key": "Leeg laten om de sleutel automatisch op te halen",
+                    "max_props": "Laat leeg om het bij de volgende configuratie te meten en het resultaat hier op te slaan. Latere configuraties slaan de meting dan over. 0 betekent dat het apparaat alle kolommen accepteert.",
                     "scan_interval": "Hoe vaak de apparaatgegevens worden opgehaald (in seconden)",
                     "uid": "Het gebruikers-ID van de eigenaar van het apparaat. Mag 0 zijn als het onbekend is"
                 },
